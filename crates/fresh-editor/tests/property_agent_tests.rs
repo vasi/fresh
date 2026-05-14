@@ -11,14 +11,14 @@ use proptest::prelude::*;
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Test harness for agent communication
 struct AgentHarness {
     child: Child,
     stdin: std::process::ChildStdin,
     stdout: BufReader<std::process::ChildStdout>,
-    next_id: AtomicU64,
+    next_id: AtomicU32,
     temp_dir: tempfile::TempDir,
 }
 
@@ -43,7 +43,7 @@ impl AgentHarness {
             child,
             stdin,
             stdout,
-            next_id: AtomicU64::new(1),
+            next_id: AtomicU32::new(1),
             temp_dir,
         };
 
@@ -65,7 +65,7 @@ impl AgentHarness {
     }
 
     fn send_request(&mut self, method: &str, params: serde_json::Value) -> Option<AgentResponse> {
-        let id = self.next_id.fetch_add(1, Ordering::SeqCst);
+        let id = self.next_id.fetch_add(1, Ordering::SeqCst) as u64;
         let req = AgentRequest::new(id, method, params);
         self.stdin.write_all(req.to_json_line().as_bytes()).ok()?;
         self.stdin.flush().ok()?;
@@ -86,7 +86,7 @@ impl AgentHarness {
         method: &str,
         params: serde_json::Value,
     ) -> Option<(Vec<serde_json::Value>, AgentResponse)> {
-        let id = self.next_id.fetch_add(1, Ordering::SeqCst);
+        let id = self.next_id.fetch_add(1, Ordering::SeqCst) as u64;
         let req = AgentRequest::new(id, method, params);
         self.stdin.write_all(req.to_json_line().as_bytes()).ok()?;
         self.stdin.flush().ok()?;

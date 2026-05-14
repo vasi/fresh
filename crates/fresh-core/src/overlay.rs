@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Opaque handle for an overlay
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, ts_rs::TS)]
@@ -8,7 +8,7 @@ pub struct OverlayHandle(pub String);
 
 impl OverlayHandle {
     pub fn new() -> Self {
-        static NEXT_HANDLE: AtomicU64 = AtomicU64::new(1);
+        static NEXT_HANDLE: AtomicU32 = AtomicU32::new(1);
         Self(format!(
             "ovl_{}",
             NEXT_HANDLE.fetch_add(1, Ordering::Relaxed)
@@ -37,7 +37,7 @@ pub struct OverlayNamespace(pub String);
 
 impl OverlayNamespace {
     pub fn new() -> Self {
-        static NEXT_NAMESPACE: AtomicU64 = AtomicU64::new(1);
+        static NEXT_NAMESPACE: AtomicU32 = AtomicU32::new(1);
         Self(format!(
             "ns_{}",
             NEXT_NAMESPACE.fetch_add(1, Ordering::Relaxed)

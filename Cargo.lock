@@ -1423,6 +1423,7 @@ dependencies = [
  "oxc_allocator",
  "oxc_parser",
  "oxc_span",
+ "portable-atomic",
  "portable-pty",
  "proptest",
  "pulldown-cmark",

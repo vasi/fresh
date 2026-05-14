@@ -587,13 +587,13 @@ impl Editor {
         // Pre-allocate request IDs for all eligible servers
         let base_request_id = self.active_window_mut().next_lsp_request_id;
         // Use an atomic counter in the closure
-        let counter = std::sync::atomic::AtomicU64::new(0);
+        let counter = std::sync::atomic::AtomicU32::new(0);
 
         let results = self.with_all_lsp_for_buffer_feature(
             buffer_id,
             LspFeature::Completion,
             |handle, uri, _language| {
-                let idx = counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let idx = counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed) as u64;
                 let request_id = base_request_id + idx;
                 let result = handle.completion(
                     request_id,
@@ -1597,13 +1597,13 @@ impl Editor {
 
         // Pre-allocate request IDs for all eligible servers
         let base_request_id = self.active_window_mut().next_lsp_request_id;
-        let counter = std::sync::atomic::AtomicU64::new(0);
+        let counter = std::sync::atomic::AtomicU32::new(0);
 
         let results = self.with_all_lsp_for_buffer_feature_named(
             buffer_id,
             LspFeature::CodeAction,
             |handle, uri, _language, server_name| {
-                let idx = counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let idx = counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed) as u64;
                 let request_id = base_request_id + idx;
                 let result = handle.code_actions(
                     request_id,

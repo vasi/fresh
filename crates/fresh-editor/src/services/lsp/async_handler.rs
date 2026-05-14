@@ -36,7 +36,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{mpsc as std_mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -761,7 +761,7 @@ struct LspState {
     stdin: Arc<tokio::sync::Mutex<ChildStdin>>,
 
     /// Next request ID
-    next_id: Arc<AtomicI64>,
+    next_id: Arc<AtomicI32>,
 
     /// Server capabilities
     capabilities: Arc<std::sync::Mutex<Option<ServerCapabilities>>>,
@@ -1002,7 +1002,7 @@ impl LspState {
         editor_request_id: Option<u64>,
         timeout: Duration,
     ) -> Result<R, String> {
-        let id = self.next_id.fetch_add(1, Ordering::SeqCst);
+        let id = self.next_id.fetch_add(1, Ordering::SeqCst) as i64;
 
         // Track the mapping if editor_request_id is provided
         if let Some(editor_id) = editor_request_id {
@@ -2831,7 +2831,7 @@ impl LspTask {
         // Create state struct for command processing
         let state = LspState {
             stdin: stdin_writer.clone(),
-            next_id: Arc::new(AtomicI64::new(self.next_id)),
+            next_id: Arc::new(AtomicI32::new(self.next_id as i32)),
             capabilities: Arc::new(Mutex::new(self.capabilities)),
             document_versions: self.document_versions.clone(),
             pending_opens: Arc::new(Mutex::new(self.pending_opens)),
@@ -3988,7 +3988,7 @@ async fn handle_notification_dispatch(
 }
 
 /// Counter for generating unique LSP handle IDs
-static NEXT_HANDLE_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+static NEXT_HANDLE_ID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
 
 /// Synchronous handle to an async LSP task
 pub struct LspHandle {
@@ -4141,7 +4141,7 @@ impl LspHandle {
             }
         });
 
-        let id = NEXT_HANDLE_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let id = NEXT_HANDLE_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed) as u64;
 
         Ok(Self {
             id,

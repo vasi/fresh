@@ -8,7 +8,7 @@
 use crate::services::remote::protocol::{AgentRequest, AgentResponse};
 use std::collections::HashMap;
 use std::io;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncWrite, AsyncWriteExt};
@@ -27,7 +27,7 @@ const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 /// Set to a non-zero value from tests to simulate a slow consumer and
 /// deterministically reproduce channel backpressure scenarios.
 /// Always compiled (not cfg(test)) because integration tests need access.
-pub static TEST_RECV_DELAY_US: AtomicU64 = AtomicU64::new(0);
+pub static TEST_RECV_DELAY_US: AtomicU32 = AtomicU32::new(0);
 
 /// Error type for channel operations
 #[derive(Debug, thiserror::Error)]
@@ -71,7 +71,7 @@ pub struct AgentChannel {
     /// Pending requests awaiting responses
     pending: Arc<Mutex<HashMap<u64, PendingRequest>>>,
     /// Next request ID
-    next_id: AtomicU64,
+    next_id: AtomicU32,
     /// Whether the channel is connected
     connected: Arc<std::sync::atomic::AtomicBool>,
     /// Runtime handle for blocking operations
@@ -79,7 +79,7 @@ pub struct AgentChannel {
     /// Capacity for per-request streaming data channels
     data_channel_capacity: usize,
     /// Timeout for individual requests (stored as milliseconds for atomic access)
-    request_timeout_ms: AtomicU64,
+    request_timeout_ms: AtomicU32,
     /// Sender to deliver a new reader to the read task after reconnection
     new_reader_tx: mpsc::Sender<BoxedReader>,
     /// Sender to deliver a new writer to the write task after reconnection
@@ -156,11 +156,11 @@ impl AgentChannel {
         Self {
             write_tx,
             pending,
-            next_id: AtomicU64::new(1),
+            next_id: AtomicU32::new(1),
             connected,
             runtime_handle,
             data_channel_capacity,
-            request_timeout_ms: AtomicU64::new(DEFAULT_REQUEST_TIMEOUT.as_millis() as u64),
+            request_timeout_ms: AtomicU32::new(DEFAULT_REQUEST_TIMEOUT.as_millis() as u32),
             new_reader_tx,
             new_writer_tx,
         }
@@ -389,12 +389,12 @@ impl AgentChannel {
     /// disconnected.
     pub fn set_request_timeout(&self, timeout: Duration) {
         self.request_timeout_ms
-            .store(timeout.as_millis() as u64, Ordering::SeqCst);
+            .store(timeout.as_millis() as u32, Ordering::SeqCst);
     }
 
     /// Get the current request timeout duration.
     fn request_timeout(&self) -> Duration {
-        Duration::from_millis(self.request_timeout_ms.load(Ordering::SeqCst))
+        Duration::from_millis(self.request_timeout_ms.load(Ordering::SeqCst) as u64)
     }
 
     /// Send a request and wait for the final result (ignoring streaming data)
@@ -443,7 +443,7 @@ impl AgentChannel {
             return Err(ChannelError::ChannelClosed);
         }
 
-        let id = self.next_id.fetch_add(1, Ordering::SeqCst);
+        let id = self.next_id.fetch_add(1, Ordering::SeqCst) as u64;
 
         // Create channels for response
         let (data_tx, data_rx) = mpsc::channel(self.data_channel_capacity);
@@ -496,7 +496,7 @@ impl AgentChannel {
                 // Zero-cost in production (atomic load + branch-not-taken).
                 let delay_us = TEST_RECV_DELAY_US.load(Ordering::Relaxed);
                 if delay_us > 0 {
-                    tokio::time::sleep(tokio::time::Duration::from_micros(delay_us)).await;
+                    tokio::time::sleep(tokio::time::Duration::from_micros(delay_us as u64)).await;
                 }
             }
 

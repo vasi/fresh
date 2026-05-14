@@ -4,7 +4,7 @@
 //! All operations use relaxed ordering — these are best-effort metrics, not
 //! synchronization primitives.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use portable_atomic::{AtomicU64, Ordering};
 use std::sync::LazyLock;
 
 static GLOBAL: LazyLock<Counters> = LazyLock::new(Counters::default);

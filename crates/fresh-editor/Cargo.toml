@@ -186,6 +186,7 @@ chardetng = "0.1"
 # Terminal emulation (optional)
 alacritty_terminal = { version = "0.25", optional = true }
 portable-pty = { version = "0.9", optional = true }
+portable-atomic = "1"
 
 # Session persistence / client-server IPC
 interprocess = { version = "2.2", features = ["tokio"] }
